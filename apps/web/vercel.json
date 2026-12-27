@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|healthz|favicon\\.svg|assets/).*)",
+      "source": "/((?!api/|healthz|favicon\\.svg|assets/|evals-latest\\.json|demo-datasets\\.json|demo-workspace\\.json).*)",
       "destination": "/index.html"
     }
   ]

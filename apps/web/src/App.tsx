@@ -301,16 +301,23 @@ export default function App({ clerkEnabled = false }: { clerkEnabled?: boolean }
 
   const loadWorkspace = useCallback(async () => {
     try {
-      const [st, sc, rn, ap, dq, ev, appsRes] = await Promise.all([
+      const res = await Promise.allSettled([
         api.status(),
         api.scenarios(),
         api.runs(),
         api.approvals(),
         api.dlq(),
         api.latestEvals(),
-        api.apps().catch(() => ({ apps: [] as ConnectedAppRecord[] })),
+        api.apps(),
       ]);
-      setStatus(st);
+      const st = res[0].status === "fulfilled" ? res[0].value : null;
+      const sc = res[1].status === "fulfilled" ? res[1].value : { scenarios: [], available_faults: [], postures: [] };
+      const rn = res[2].status === "fulfilled" ? res[2].value : { runs: [] };
+      const ap = res[3].status === "fulfilled" ? res[3].value : { approvals: [] };
+      const dq = res[4].status === "fulfilled" ? res[4].value : { items: [] };
+      const ev = res[5].status === "fulfilled" ? res[5].value : null;
+      const appsRes = res[6].status === "fulfilled" ? res[6].value : { apps: [] as ConnectedAppRecord[] };
+      if (st) setStatus(st);
       setScenarios(sc.scenarios);
       setAvailableFaults(sc.available_faults);
       setRuns(rn.runs);
@@ -319,7 +326,7 @@ export default function App({ clerkEnabled = false }: { clerkEnabled?: boolean }
       runsLoadedRef.current = true;
       setApprovals(ap.approvals);
       setDlq(dq.items);
-      setEvals(ev);
+      if (ev) setEvals(ev);
 
       const fallback = pickDefaultRun(rn.runs);
       if (pendingMissingRunRef.current && fallback) {
@@ -454,7 +461,9 @@ export default function App({ clerkEnabled = false }: { clerkEnabled?: boolean }
         selectRun(res.run.id);
         await loadWorkspace();
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : "Live MCP audit failed");
+        if (!(err instanceof ApiError && err.status === 404)) {
+          setErrorMsg(err instanceof Error ? err.message : "Live MCP audit failed");
+        }
       } finally {
         setBusy(false);
       }

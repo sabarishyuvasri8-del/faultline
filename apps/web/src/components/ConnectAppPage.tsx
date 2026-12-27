@@ -453,13 +453,39 @@ export function ConnectAppPage({
   const handleRetest = async (id: string) => {
     setRetestingId(id);
     setActionError("");
+    const target = apps.find((item) => item.id === id);
     try {
-      const res = await appsFetch<{ app: ConnectedApp; probe: ConnectionProbe }>(
-        `/api/apps/${encodeURIComponent(id)}/retest`,
-        { method: "POST" }
-      );
-      setApps((prev) => prev.map((item) => (item.id === id ? res.app : item)));
-      setProbeState({ endpoint: res.app.endpoint, probe: res.probe });
+      let updated: ConnectedApp;
+      let probe: ConnectionProbe;
+      try {
+        const res = await appsFetch<{ app: ConnectedApp; probe: ConnectionProbe }>(
+          `/api/apps/${encodeURIComponent(id)}/retest`,
+          { method: "POST" }
+        );
+        updated = res.app;
+        probe = res.probe;
+      } catch {
+        if (!target) throw new Error("App not found.");
+        probe = await appsFetch<ConnectionProbe>("/api/mcp?action=probe", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: target.endpoint }),
+        });
+        updated = {
+          ...target,
+          status: probe.status,
+          last_latency_ms: probe.latency_ms,
+          tools_count: probe.tools_count,
+          tools: probe.tools,
+          last_error: probe.error,
+          last_checked_at: new Date().toISOString(),
+        };
+      }
+      setApps((prev) => {
+        const next = prev.map((item) => (item.id === id ? updated : item));
+        writeCachedApps(next);
+        return next;
+      });
+      setProbeState({ endpoint: updated.endpoint, probe });
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Could not retest this app.");
     } finally {
@@ -472,10 +498,18 @@ export function ConnectAppPage({
     setActionError("");
     const target = apps.find((item) => item.id === id);
     try {
-      await appsFetch<{ deleted: boolean; id: string }>(`/api/apps/${encodeURIComponent(id)}`, {
-        method: "DELETE",
+      try {
+        await appsFetch<{ deleted: boolean; id: string }>(`/api/apps/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+        });
+      } catch {
+        /* static Vercel host stores apps in browser cache only */
+      }
+      setApps((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        writeCachedApps(next);
+        return next;
       });
-      setApps((prev) => prev.filter((item) => item.id !== id));
       if (target && probeState?.endpoint === target.endpoint) {
         setProbeState(null);
       }

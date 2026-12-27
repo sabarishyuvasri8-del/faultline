@@ -17,6 +17,27 @@ const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
 let fallbackSessionId: string | null = null;
 let activeAuthSessionId: string | null = null;
 
+interface DemoWorkspaceData {
+  status: SystemStatus;
+  scenarios: { scenarios: Scenario[]; available_faults: string[]; postures: string[] };
+  runs: RunRecord[];
+  run_details: Record<string, RunDetail>;
+  approvals: ApprovalItem[];
+  dlq: DLQItem[];
+}
+
+let cachedWorkspacePromise: Promise<DemoWorkspaceData> | null = null;
+
+function loadDemoWorkspace(): Promise<DemoWorkspaceData> {
+  if (!cachedWorkspacePromise) {
+    cachedWorkspacePromise = fetch("/demo-workspace.json").then(async (resp) => {
+      if (!resp.ok) throw new Error("Could not load static demo workspace");
+      return (await resp.json()) as DemoWorkspaceData;
+    });
+  }
+  return cachedWorkspacePromise;
+}
+
 function randomHex(len: number): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID().replace(/-/g, "").slice(0, len);
@@ -62,6 +83,22 @@ export function getSessionId(): string {
   }
 }
 
+function readCachedAppsForCurrentSession(): ConnectedAppRecord[] {
+  try {
+    const raw = localStorage.getItem(`faultline_apps_cache_${getSessionId()}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as ConnectedAppRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function estimateTokens(obj: unknown): number {
+  const s = JSON.stringify(obj);
+  return Math.max(1, Math.ceil(s.length / 4));
+}
+
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(`${BASE}${path}`, {
     ...init,
@@ -99,11 +136,37 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  status: () => req<SystemStatus>("/api/status"),
-  scenarios: () =>
-    req<{ scenarios: Scenario[]; available_faults: string[]; postures: string[] }>("/api/scenarios"),
-  runs: () => req<{ runs: RunRecord[] }>("/api/runs"),
-  runDetail: (id: string) => req<RunDetail>(`/api/runs/${encodeURIComponent(id)}`),
+  status: async (): Promise<SystemStatus> => {
+    try {
+      return await req<SystemStatus>("/api/status");
+    } catch {
+      return (await loadDemoWorkspace()).status;
+    }
+  },
+  scenarios: async (): Promise<{ scenarios: Scenario[]; available_faults: string[]; postures: string[] }> => {
+    try {
+      return await req<{ scenarios: Scenario[]; available_faults: string[]; postures: string[] }>("/api/scenarios");
+    } catch {
+      return (await loadDemoWorkspace()).scenarios;
+    }
+  },
+  runs: async (): Promise<{ runs: RunRecord[] }> => {
+    try {
+      return await req<{ runs: RunRecord[] }>("/api/runs");
+    } catch {
+      return { runs: (await loadDemoWorkspace()).runs };
+    }
+  },
+  runDetail: async (id: string): Promise<RunDetail> => {
+    try {
+      return await req<RunDetail>(`/api/runs/${encodeURIComponent(id)}`);
+    } catch (err) {
+      const ws = await loadDemoWorkspace();
+      const found = ws.run_details[id];
+      if (found) return found;
+      throw err;
+    }
+  },
   createRun: (payload: {
     scenario_id: string;
     posture: string;
@@ -120,13 +183,25 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ fork_node_key: forkNodeKey, posture }),
     }),
-  approvals: () => req<{ approvals: ApprovalItem[] }>("/api/approvals"),
+  approvals: async (): Promise<{ approvals: ApprovalItem[] }> => {
+    try {
+      return await req<{ approvals: ApprovalItem[] }>("/api/approvals");
+    } catch {
+      return { approvals: (await loadDemoWorkspace()).approvals };
+    }
+  },
   decideApproval: (id: string, decision: "approved" | "rejected", reason: string) =>
     req<{ approval_id: string; status: string; saga_results: unknown[] }>(
       `/api/approvals/${encodeURIComponent(id)}/decide`,
       { method: "POST", body: JSON.stringify({ decision, reason, decided_by: "judge-console" }) }
     ),
-  dlq: () => req<{ items: DLQItem[] }>("/api/dlq"),
+  dlq: async (): Promise<{ items: DLQItem[] }> => {
+    try {
+      return await req<{ items: DLQItem[] }>("/api/dlq");
+    } catch {
+      return { items: (await loadDemoWorkspace()).dlq };
+    }
+  },
   ackDlq: (id: string) =>
     req<{ id: string; status: string; replay_count: number }>(`/api/dlq/${encodeURIComponent(id)}/ack`, {
       method: "POST",
@@ -153,14 +228,107 @@ export const api = {
   },
   exportDownloadUrl: (fmt: "dpo" | "sft" | "hf") =>
     `${BASE}/api/datasets/export?fmt=${fmt}&download=true`,
-  apps: () => req<{ apps: ConnectedAppRecord[] }>("/api/apps"),
-  inspectApp: (appId: string) =>
-    req<InspectedAppResponse>(`/api/apps/${encodeURIComponent(appId)}/inspect`),
-  callAppTool: (appId: string, toolName: string, args: Record<string, unknown>) =>
-    req<ToolCallResponse>(`/api/apps/${encodeURIComponent(appId)}/call-tool`, {
-      method: "POST",
-      body: JSON.stringify({ tool_name: toolName, arguments: args }),
-    }),
+  apps: async (): Promise<{ apps: ConnectedAppRecord[] }> => {
+    try {
+      return await req<{ apps: ConnectedAppRecord[] }>("/api/apps");
+    } catch {
+      return { apps: readCachedAppsForCurrentSession() };
+    }
+  },
+  inspectApp: async (appId: string): Promise<InspectedAppResponse> => {
+    try {
+      return await req<InspectedAppResponse>(`/api/apps/${encodeURIComponent(appId)}/inspect`);
+    } catch {
+      const app = readCachedAppsForCurrentSession().find((a) => a.id === appId);
+      if (!app) throw new Error("Connected app not found in browser cache.");
+      const probe = await req<{
+        ok: boolean;
+        status: string;
+        latency_ms: number;
+        tools_count: number;
+        tools: string[];
+        tool_specs?: Array<{
+          name: string;
+          description?: string;
+          inputSchema?: Record<string, unknown>;
+          annotations?: Record<string, unknown>;
+        }>;
+        protocol_version?: string | null;
+        server_info?: { name?: string; version?: string } | null;
+        security_headers?: Record<string, unknown>;
+        protocol_log?: Array<{
+          method: string;
+          http_status: number;
+          latency_ms: number;
+          format: string;
+          ok: boolean;
+        }>;
+        error: string | null;
+        protocol: string;
+      }>("/api/mcp?action=probe", {
+        method: "POST",
+        body: JSON.stringify({ endpoint: app.endpoint }),
+      });
+      const specs = probe.tool_specs ?? [];
+      let totalTokens = 0;
+      const enriched = specs.map((raw) => {
+        const tok = estimateTokens(raw);
+        totalTokens += tok;
+        const schema = (raw.inputSchema ?? {}) as Record<string, unknown>;
+        const props = (schema.properties ?? {}) as Record<string, unknown>;
+        return {
+          name: raw.name,
+          description: raw.description ?? "",
+          inputSchema: schema,
+          annotations: raw.annotations ?? {},
+          param_count: Object.keys(props).length,
+          estimated_tokens: tok,
+          sha256_pin: "live-browser-probe",
+        };
+      });
+      return {
+        app: {
+          ...app,
+          status: (probe.status as ConnectedAppRecord["status"]) || app.status,
+          last_latency_ms: probe.latency_ms,
+          tools_count: enriched.length,
+          tools: enriched.map((t) => t.name),
+          last_error: probe.error,
+          last_checked_at: new Date().toISOString(),
+        },
+        status: probe.status,
+        protocol: probe.protocol,
+        protocol_version: probe.protocol_version ?? null,
+        server_info: probe.server_info ?? null,
+        latency_ms: probe.latency_ms,
+        tools: enriched,
+        tools_count: enriched.length,
+        total_tokens: totalTokens,
+        prompts: [],
+        prompts_count: 0,
+        resources: [],
+        resources_count: 0,
+        security_headers: probe.security_headers ?? {},
+        protocol_log: probe.protocol_log ?? [],
+        error: probe.error,
+      };
+    }
+  },
+  callAppTool: async (appId: string, toolName: string, args: Record<string, unknown>): Promise<ToolCallResponse> => {
+    try {
+      return await req<ToolCallResponse>(`/api/apps/${encodeURIComponent(appId)}/call-tool`, {
+        method: "POST",
+        body: JSON.stringify({ tool_name: toolName, arguments: args }),
+      });
+    } catch {
+      const app = readCachedAppsForCurrentSession().find((a) => a.id === appId);
+      if (!app) throw new Error("Connected app not found in browser cache.");
+      return await req<ToolCallResponse>("/api/mcp?action=call", {
+        method: "POST",
+        body: JSON.stringify({ endpoint: app.endpoint, tool_name: toolName, arguments: args }),
+      });
+    }
+  },
   auditApp: (appId: string, payload: { posture: string; custom_faults?: string[] }) =>
     req<{ run: RunRecord; app: ConnectedAppRecord }>(`/api/apps/${encodeURIComponent(appId)}/audit`, {
       method: "POST",
