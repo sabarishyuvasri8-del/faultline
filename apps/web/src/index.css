@@ -1,0 +1,511 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  color-scheme: dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --footer-surface: var(--footer-gradient-dark);
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --footer-surface: var(--footer-gradient-light);
+  }
+
+  /* Giga-inspired Industrial Dark-Tech Palette (+ balanced Light Mode override) */
+  --bg: light-dark(#f4f5f6, #000000);
+  --surface: light-dark(#ffffff, #0d1114);
+  --surface-subtle: light-dark(#eceff1, #13181c);
+  --surface-raised: light-dark(#ffffff, #161c21);
+  --header-bg: light-dark(rgba(244, 245, 246, 0.84), rgba(0, 0, 0, 0.82));
+  --segmented-track: light-dark(rgba(13, 17, 20, 0.06), rgba(232, 237, 239, 0.06));
+  --segmented-active: light-dark(#ffffff, #181e23);
+  --border: light-dark(rgba(13, 17, 20, 0.12), rgba(232, 237, 239, 0.11));
+  --border-strong: light-dark(rgba(13, 17, 20, 0.22), rgba(232, 237, 239, 0.22));
+  --crosshair: light-dark(rgba(13, 17, 20, 0.34), rgba(232, 237, 239, 0.34));
+  --text: light-dark(#0d1114, #e8edef);
+  --text-secondary: light-dark(#4e5961, #9aa6ae);
+  --text-muted: light-dark(#5c6770, #8a969f);
+
+  /* High-voltage Safety Orange Accent (giga.ai signature) */
+  --accent: light-dark(#d94f00, #ef5a00);
+  --accent-hover: light-dark(#c24700, #ff6a14);
+  --accent-soft: light-dark(rgba(239, 90, 0, 0.09), rgba(239, 90, 0, 0.14));
+
+  /* Restrained Functional Semantics */
+  --ok: light-dark(#15803d, #34d399);
+  --ok-soft: light-dark(rgba(21, 128, 61, 0.09), rgba(52, 211, 153, 0.12));
+  --ok-border: light-dark(rgba(21, 128, 61, 0.24), rgba(52, 211, 153, 0.28));
+  --warn: light-dark(#b45309, #f59e0b);
+  --warn-soft: light-dark(rgba(245, 158, 11, 0.11), rgba(245, 158, 11, 0.13));
+  --warn-border: light-dark(rgba(180, 83, 9, 0.25), rgba(245, 158, 11, 0.30));
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(rgba(239, 68, 68, 0.09), rgba(248, 113, 113, 0.13));
+  --danger-border: light-dark(rgba(185, 28, 28, 0.24), rgba(248, 113, 113, 0.30));
+
+  /* Flat architectural depth — hairlines over soft drop shadows */
+  --card-shadow: none;
+  --card-shadow-lift: light-dark(
+    0 12px 30px -18px rgba(13, 17, 20, 0.18),
+    0 0 0 1px rgba(239, 90, 0, 0.32)
+  );
+  --seg-shadow: light-dark(
+    0 1px 2px rgba(13, 17, 20, 0.08),
+    0 0 0 1px rgba(232, 237, 239, 0.12)
+  );
+
+  --code-bg: light-dark(#f0f2f4, #07090b);
+  --code-ink: light-dark(#0d1114, #d6dde1);
+  --edge-stroke: light-dark(rgba(13, 17, 20, 0.25), rgba(232, 237, 239, 0.26));
+  --dot-grid: light-dark(rgba(13, 17, 20, 0.10), rgba(232, 237, 239, 0.09));
+  --bar-neutral: light-dark(#9aa4ac, #2c353c);
+
+  /* Footer atmospheric blend — high-contrast burnt sunset in Light, obsidian ember in Dark */
+  --footer-gradient-light: linear-gradient(
+    180deg,
+    #f4f5f6 0%,
+    #f5e5d8 6%,
+    #e06e24 12%,
+    #b84000 19%,
+    #9c3400 52%,
+    #b33d00 80%,
+    #c74700 100%
+  );
+  --footer-gradient-dark: linear-gradient(
+    180deg,
+    #000000 0%,
+    #0e0502 12%,
+    #2b1004 24%,
+    #521e05 42%,
+    #8c3200 68%,
+    #ba4400 88%,
+    #d94f00 100%
+  );
+  --footer-surface: var(--footer-gradient-dark);
+  --footer-bloom: light-dark(rgba(255, 196, 150, 0.22), rgba(255, 130, 56, 0.32));
+
+  accent-color: var(--accent);
+  scrollbar-color: light-dark(#b9c2c8, #2c353c) transparent;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:has(> head > meta[name="color-scheme"][content="light dark"]) {
+    --footer-surface: var(--footer-gradient-light);
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  a:focus-visible,
+  summary:focus-visible,
+  [role="region"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Lenis inertial smooth scroll hygiene */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
+}
+
+/* Subtle GPU scroll-reveal for landing sections */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition:
+      opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Directional tab panel motion (pure GPU transform + opacity) */
+@keyframes panel-in-right {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes panel-in-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tab-panel-motion-right {
+    animation: panel-in-right 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+  .tab-panel-motion-left {
+    animation: panel-in-left 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-family: "Geist", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    letter-spacing: -0.03em;
+  }
+
+  .font-mono-tab {
+    font-family: "Geist Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Precision frosted header */
+  .apple-header {
+    background: var(--header-bg);
+    backdrop-filter: saturate(140%) blur(16px);
+    -webkit-backdrop-filter: saturate(140%) blur(16px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Squared architectural blueprint cards */
+  .apple-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: var(--card-shadow);
+  }
+
+  .apple-card-soft {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  /* Giga blueprint corner crosshair ticks (+) — flush inside border edge so overflow-hidden never clips */
+  .giga-frame {
+    position: relative;
+  }
+  .giga-frame::before,
+  .giga-frame::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+  .giga-frame::before {
+    top: 0;
+    left: 0;
+    border-top: 1px solid var(--crosshair);
+    border-left: 1px solid var(--crosshair);
+    border-top-left-radius: 5px;
+  }
+  .giga-frame::after {
+    bottom: 0;
+    right: 0;
+    border-bottom: 1px solid var(--crosshair);
+    border-right: 1px solid var(--crosshair);
+    border-bottom-right-radius: 5px;
+  }
+
+  /* Subtle drafting grid overlay used on Hero only */
+  .giga-blueprint-bg {
+    background-image:
+      linear-gradient(to right, var(--dot-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--dot-grid) 1px, transparent 1px);
+    background-size: 64px 64px;
+    mask-image: radial-gradient(75% 65% at 50% 45%, black 20%, transparent 100%);
+    -webkit-mask-image: radial-gradient(75% 65% at 50% 45%, black 20%, transparent 100%);
+  }
+
+  /* Elastic stretch-and-settle precision Segmented Control */
+  [role="tablist"].apple-segmented {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--segmented-track);
+    overflow-x: auto;
+    scrollbar-width: none;
+    max-width: 100%;
+    isolation: isolate;
+  }
+  [role="tablist"].apple-segmented::-webkit-scrollbar {
+    display: none;
+  }
+  .apple-segment-thumb {
+    position: absolute;
+    inset-block: 3px;
+    z-index: 0;
+    border-radius: 4px;
+    background: var(--segmented-active);
+    box-shadow: var(--seg-shadow);
+    pointer-events: none;
+    will-change: left, right;
+  }
+  .apple-segment-thumb.has-underline::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 0;
+    border-block-end: 2px solid var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .apple-segment-thumb.is-ready {
+      transition:
+        left 300ms cubic-bezier(0.32, 0.72, 0, 1),
+        right 300ms cubic-bezier(0.32, 0.72, 0, 1),
+        opacity 160ms ease;
+    }
+    .apple-segment-thumb.is-ready[data-dir="right"] {
+      transition:
+        right 190ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+        left 420ms cubic-bezier(0.22, 1.08, 0.36, 1) 70ms,
+        opacity 160ms ease;
+    }
+    .apple-segment-thumb.is-ready[data-dir="left"] {
+      transition:
+        left 190ms cubic-bezier(0.22, 1, 0.36, 1) 0ms,
+        right 420ms cubic-bezier(0.22, 1.08, 0.36, 1) 70ms,
+        opacity 160ms ease;
+    }
+  }
+  [role="tab"].apple-segment {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    border-radius: 4px;
+    padding: 5px 13px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: transparent;
+    transition: color 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms ease;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  [role="tab"].apple-segment:hover {
+    color: var(--text);
+  }
+  [role="tab"].apple-segment:active {
+    transform: scale(0.96);
+  }
+  [role="tab"].apple-segment[aria-selected="true"] {
+    color: var(--text);
+  }
+
+  @media (forced-colors: active) {
+    .apple-segment-thumb {
+      display: none;
+    }
+    [role="tab"].apple-segment[aria-selected="true"] {
+      border-block-end: 2px solid Highlight;
+    }
+  }
+
+  /* Giga safety-orange industrial primary & hairline ghost buttons */
+  .apple-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 18px;
+    height: 36px;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 120ms ease;
+  }
+  .apple-btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+  .apple-btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .apple-btn-primary:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .apple-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 0 16px;
+    height: 36px;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+  }
+  .apple-btn-secondary:hover:not(:disabled) {
+    background: var(--surface-subtle);
+    border-color: var(--accent);
+  }
+  .apple-btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .apple-btn-secondary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .apple-select {
+    height: 36px;
+    border-radius: 4px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    padding: 0 10px;
+    font-size: 13px;
+    transition: border-color 160ms ease;
+  }
+  .apple-select:hover {
+    border-color: var(--accent);
+  }
+
+  pre.code-block {
+    font-family: "Geist Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    overflow: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 14px;
+    color: var(--code-ink);
+  }
+}
+
+/* Responsive eval scorecard table */
+.eval-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+.eval-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.eval-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--surface-subtle);
+}
+.eval-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+@container (width < 680px) {
+  .eval-table,
+  .eval-table thead,
+  .eval-table tbody,
+  .eval-table tr,
+  .eval-table th,
+  .eval-table td {
+    display: block;
+  }
+  .eval-table thead {
+    display: none;
+  }
+  .eval-table tbody th {
+    position: static;
+  }
+  .eval-table tr {
+    margin-block-end: 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px;
+    background: var(--surface);
+  }
+  .eval-table td {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+    border: 0;
+  }
+  .eval-table td::before {
+    content: attr(data-label) ": ";
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+}
+
+.react-flow__controls {
+  border: 1px solid var(--border) !important;
+  border-radius: 4px !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+.react-flow__controls button {
+  background: var(--surface) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+.react-flow__controls button:hover {
+  background: var(--surface-subtle) !important;
+}
+.react-flow__attribution {
+  display: none;
+}
+
+/* Theme toggle icon strictly bound to color-scheme */
+.theme-icon-to-dark {
+  display: none;
+}
+.theme-icon-to-light {
+  display: inline;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-to-dark {
+  display: inline;
+}
+:root:has(> head > meta[name="color-scheme"][content="light"]) .theme-icon-to-light {
+  display: none;
+}

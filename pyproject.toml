@@ -1,0 +1,64 @@
+[project]
+name = "faultline"
+version = "0.1.0"
+description = "Autonomous MCP Chaos Foundry, Red-Teamer, Formal Cedar Policy Compiler & DPO Distillation Flywheel"
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "aiosqlite>=0.20.0",
+    "psycopg[binary]>=3.2.0",
+    "alembic>=1.14.0",
+    "pgvector>=0.3.6",
+    "httpx>=0.28.0",
+    "sse-starlette>=2.2.0",
+    "cedarpy>=4.0.0",
+    "mcp>=1.2.0",
+    "dbos>=1.0.0",
+    "opentelemetry-api>=1.28.0",
+    "opentelemetry-sdk>=1.28.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+live-llms = [
+    "pydantic-ai-slim[openai,anthropic,google]>=0.1.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+    "mypy>=1.14.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["packages", "services", "evals", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = false
+ignore_missing_imports = true
+strict = false
+check_untyped_defs = true
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-v --tb=short"

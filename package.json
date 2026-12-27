@@ -1,0 +1,12 @@
+{
+  "name": "faultline-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Convenience root scripts for running the FAULTLINE API and Control Room UI",
+  "scripts": {
+    "dev": "bash -c 'trap \"trap - INT TERM EXIT; kill 0\" INT TERM EXIT; ALLOW_LOCAL_MCP_PROBE=true uv run uvicorn services.api.main:app --reload --host 127.0.0.1 --port 8000 & npm --prefix apps/web run dev & wait'",
+    "dev:api": "ALLOW_LOCAL_MCP_PROBE=true uv run uvicorn services.api.main:app --reload --host 127.0.0.1 --port 8000",
+    "dev:web": "npm --prefix apps/web run dev",
+    "build": "npm --prefix apps/web run build"
+  }
+}

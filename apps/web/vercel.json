@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!api/|healthz|favicon\\.svg|assets/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
