@@ -18,7 +18,7 @@
   --surface: light-dark(#ffffff, #0d1114);
   --surface-subtle: light-dark(#eceff1, #13181c);
   --surface-raised: light-dark(#ffffff, #161c21);
-  --header-bg: light-dark(rgba(244, 245, 246, 0.84), rgba(0, 0, 0, 0.82));
+  --header-bg: light-dark(rgba(255, 255, 255, 0.58), rgba(10, 12, 15, 0.58));
   --segmented-track: light-dark(rgba(13, 17, 20, 0.06), rgba(232, 237, 239, 0.06));
   --segmented-active: light-dark(#ffffff, #181e23);
   --border: light-dark(rgba(13, 17, 20, 0.12), rgba(232, 237, 239, 0.11));
@@ -190,11 +190,11 @@ html.lenis body {
     font-variant-numeric: tabular-nums;
   }
 
-  /* Precision frosted header */
+  /* Precision frosted glass header */
   .apple-header {
-    background: var(--header-bg);
-    backdrop-filter: saturate(140%) blur(16px);
-    -webkit-backdrop-filter: saturate(140%) blur(16px);
+    background-color: var(--header-bg);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    backdrop-filter: blur(24px) saturate(180%);
     border-bottom: 1px solid var(--border);
   }
 

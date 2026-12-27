@@ -339,7 +339,10 @@ export default function App({ clerkEnabled = false }: { clerkEnabled?: boolean }
       }
       setErrorMsg("");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to reach FAULTLINE API");
+      // On static deployments (Vercel) without the FastAPI backend, keep UI clean & silent.
+      if (!(err instanceof ApiError && err.status === 404)) {
+        setErrorMsg(err instanceof Error ? err.message : "Failed to reach FAULTLINE API");
+      }
     }
   }, []);
 

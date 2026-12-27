@@ -334,8 +334,10 @@ export function ConnectAppPage({
       writeCachedApps(list);
     } catch (err) {
       if (signal?.aborted) return;
-      if (cached.length === 0) {
-        setLoadError(err instanceof Error ? err.message : "Could not load connected apps.");
+      const msg = err instanceof Error ? err.message : "";
+      // On Vercel static hosting (no FastAPI /api/apps), silently rely on browser cache.
+      if (!msg.includes("NOT_FOUND") && !msg.includes("404") && cached.length === 0) {
+        setLoadError(msg || "Could not load connected apps.");
       }
     } finally {
       if (!signal?.aborted) setLoadingApps(false);
@@ -361,10 +363,18 @@ export function ConnectAppPage({
     const cleanUrl = endpoint.trim();
     setTesting(true);
     try {
-      const probe = await appsFetch<ConnectionProbe>("/api/apps/test-connection", {
-        method: "POST",
-        body: JSON.stringify({ endpoint: cleanUrl }),
-      });
+      let probe: ConnectionProbe;
+      try {
+        probe = await appsFetch<ConnectionProbe>("/api/apps/test-connection", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: cleanUrl }),
+        });
+      } catch {
+        probe = await appsFetch<ConnectionProbe>("/api/mcp?action=probe", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: cleanUrl }),
+        });
+      }
       setProbeState({ endpoint: cleanUrl, probe });
     } catch (err) {
       setProbeState(null);
@@ -395,11 +405,40 @@ export function ConnectAppPage({
 
     setConnecting(true);
     try {
-      const res = await appsFetch<{ app: ConnectedApp; probe: ConnectionProbe }>("/api/apps", {
-        method: "POST",
-        body: JSON.stringify({ name: cleanName, endpoint: cleanUrl }),
+      let res: { app: ConnectedApp; probe: ConnectionProbe };
+      try {
+        res = await appsFetch<{ app: ConnectedApp; probe: ConnectionProbe }>("/api/apps", {
+          method: "POST",
+          body: JSON.stringify({ name: cleanName, endpoint: cleanUrl }),
+        });
+      } catch {
+        const probe = await appsFetch<ConnectionProbe>("/api/mcp?action=probe", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: cleanUrl }),
+        });
+        if (probe.status === "blocked") {
+          throw new Error(probe.error || "Endpoint blocked by safety guard.");
+        }
+        const now = new Date().toISOString();
+        const localApp: ConnectedApp = {
+          id: `app_${Math.random().toString(36).slice(2, 10)}`,
+          name: cleanName,
+          endpoint: cleanUrl,
+          status: probe.status,
+          last_latency_ms: probe.latency_ms,
+          tools_count: probe.tools_count,
+          tools: probe.tools,
+          last_error: probe.error,
+          last_checked_at: now,
+          created_at: now,
+        };
+        res = { app: localApp, probe };
+      }
+      setApps((prev) => {
+        const next = [res.app, ...prev.filter((item) => item.id !== res.app.id)];
+        writeCachedApps(next);
+        return next;
       });
-      setApps((prev) => [res.app, ...prev.filter((item) => item.id !== res.app.id)]);
       setProbeState({ endpoint: res.app.endpoint, probe: res.probe });
       setAppName("");
       setEndpoint("");
