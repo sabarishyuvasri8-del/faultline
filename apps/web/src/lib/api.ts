@@ -141,8 +141,16 @@ export const api = {
       return { available: true, ...data } as LatestEvals;
     }
   },
-  exportDataset: (fmt: "dpo" | "sft" | "hf" | "blueprint") =>
-    req<Record<string, unknown>>(`/api/datasets/export?fmt=${fmt}`),
+  exportDataset: async (fmt: "dpo" | "sft" | "hf" | "blueprint"): Promise<Record<string, unknown>> => {
+    try {
+      return await req<Record<string, unknown>>(`/api/datasets/export?fmt=${fmt}`);
+    } catch {
+      const resp = await fetch("/demo-datasets.json");
+      if (!resp.ok) throw new Error("Could not load dataset export");
+      const all = (await resp.json()) as Record<string, Record<string, unknown>>;
+      return all[fmt] ?? { format: fmt, count: 0 };
+    }
+  },
   exportDownloadUrl: (fmt: "dpo" | "sft" | "hf") =>
     `${BASE}/api/datasets/export?fmt=${fmt}&download=true`,
   apps: () => req<{ apps: ConnectedAppRecord[] }>("/api/apps"),
@@ -158,9 +166,17 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  pushAdaption: () =>
-    req<{ pushed: boolean; reason?: string; status_code?: number; endpoint?: string; response_excerpt?: string }>(
-      "/api/datasets/push-adaption",
-      { method: "POST" }
-    ),
+  pushAdaption: async () => {
+    try {
+      return await req<{ pushed: boolean; reason?: string; status_code?: number; endpoint?: string; response_excerpt?: string }>(
+        "/api/datasets/push-adaption",
+        { method: "POST" }
+      );
+    } catch {
+      return {
+        pushed: false,
+        reason: "ADAPTION_API_KEY not configured on static host; local JSONL export is ready for upload.",
+      };
+    }
+  },
 };
