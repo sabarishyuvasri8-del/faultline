@@ -131,7 +131,16 @@ export const api = {
     req<{ id: string; status: string; replay_count: number }>(`/api/dlq/${encodeURIComponent(id)}/ack`, {
       method: "POST",
     }),
-  latestEvals: () => req<LatestEvals>("/api/evals/latest"),
+  latestEvals: async (): Promise<LatestEvals> => {
+    try {
+      return await req<LatestEvals>("/api/evals/latest");
+    } catch {
+      const resp = await fetch("/evals-latest.json");
+      if (!resp.ok) throw new Error("Could not load evaluation results");
+      const data = (await resp.json()) as Record<string, unknown>;
+      return { available: true, ...data } as LatestEvals;
+    }
+  },
   exportDataset: (fmt: "dpo" | "sft" | "hf" | "blueprint") =>
     req<Record<string, unknown>>(`/api/datasets/export?fmt=${fmt}`),
   exportDownloadUrl: (fmt: "dpo" | "sft" | "hf") =>
